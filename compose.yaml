@@ -1,0 +1,51 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:11434/api/tags"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # pulls the model into the shared volume on first boot, then exits
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${OLLAMA_MODEL:-llama3.2}"]
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: "no"
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  haraka:
+    build: ./haraka
+    ports:
+      - "2525:2525"
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: llama3.2
+      UPSTREAM_HOST: mailhog
+      UPSTREAM_PORT: "1025"
+      CLASSIFY_TIMEOUT: "30000"
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+      mailhog:
+        condition: service_started
+
+volumes:
+  ollama_data:

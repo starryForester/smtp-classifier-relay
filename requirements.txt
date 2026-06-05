@@ -1,0 +1,96 @@
+# Take-Home Exercise — Backend Engineer, Ingestion  SMTP
+
+Thanks for taking the time to work on this. This exercise is designed to mirror, at a small scale, the kind of work you'd be doing on the Ingestion  SMTP team standing up an SMTP relay, plugging AI into the message pipeline, and shipping it so another engineer can run it with zero ceremony.
+
+Time budget 1–2 hours of your time. We strongly encourage you to use AI assistants (Claude Code, Cursor, Copilot — whatever you use day-to-day), so this is about the human time you put in reading, deciding, reviewing what the assistant produced, and making it actually work. If you find yourself past 2 hours of your own attention, stop and write up the rest in the README as what I'd do next. We'd much rather see a tight, working slice than an unfinished sprawl.
+
+---
+
+## The task
+
+Build a small, self-contained inbound SMTP relay that
+
+1. Accepts inbound mail over SMTP using Haraka as the MTA.
+2. Classifies each message with a local LLM before it leaves the server. Pick one simple classification — for example, intent (`quote_request`  `booking_confirmation`  `invoice`  `other`), sentiment, spam vs. not-spam, language detection, or anything else you can justify. Keep it small and reproducible.
+3. Enriches the outbound message with the result — e.g. an `X-Classification …` header.
+4. Relays the enriched message to a configurable upstream SMTP target.
+5. Runs entirely locally. No cloud API keys, no hosted LLM endpoints. How you host the model — runtime, framework, model choice — is your call.
+
+The whole thing should come up with a single command (`docker compose up` or equivalent) on a reviewer's laptop.
+
+---
+
+## What we're looking for
+
+In roughly this order
+
+1. It works end-to-end. A reviewer can clone, run one command, send a test email, and see the classified, enriched message land at the upstream target.
+2. Clear plugin code. The classification logic lives in one small, readable Haraka plugin. The LLM call is encapsulated.
+3. A little operational thinking. Real mail systems see slow components, malformed responses, and partial failures. You don't have to solve all of that, but we want to see in the code (or the README) that you've thought about how your system behaves when things go wrong, and that you've made a deliberate choice about it.
+4. A short, honest README. How to run it, what choices you made, what you'd do next.
+
+We are explicitly not grading on
+
+- TLS, auth, DKIMSPFDMARC. Plain SMTP on a non-privileged port (e.g. 2525) is fine.
+- Kubernetes, Terraform, or cloud deployment.
+- Test coverage. A single shell script that sends a fixture and `grep`s for the expected header is plenty.
+- Polished UX of any kind.
+
+---
+
+## Shape of the solution
+
+Haraka is the only piece we're prescribing. Everything else is your call how you host the model, what you point the relay at so a reviewer can inspect the enriched message, how the pieces are packaged and wired together. We expect to see those choices defended in the README.
+
+Configuration (upstream hostport, anything model-related, the classification prompt) should not be hardcoded.
+
+---
+
+## Deliverables
+
+Push your work to a GitHub repository. The repo should contain
+
+- [ ]  `compose.yaml` wiring everything together
+- [ ]  A `haraka` directory with the Dockerfile, plugin, and config
+- [ ]  A `README.md` covering
+    - The one command to run it
+    - The exact `swaks` (or `nc`  `curl`) command to send a test email
+    - How a reviewer verifies the enriched message arrived at the upstream target
+    - Which classification you picked and why
+    - A short design notes section trade-offs and what you'd do with another hour
+
+A clean commit history is appreciated but not graded.
+
+---
+
+## Constraints & ground rules
+
+- Local only. No OpenAI  Anthropic  Gemini  Bedrock  hosted endpoints. If we see an API key in the diff, we'll assume the constraint wasn't read.
+- Haraka is required. Don't substitute Postfix, Maddy, or a Node SMTP library — the exercise is specifically about Haraka plugins.
+- Small model. Pick something that runs on a laptop in a few GB of RAM.
+- Document any first-run quirks. If there are setup steps, warm-up behaviour, or latency caveats a reviewer should know about, put them in the README.
+- AI assistants are encouraged, but you own the output. Use whatever you use day-to-day — Claude Code, Cursor, Copilot, anything. We assume an assistant wrote most of the boilerplate. That doesn't change the bar the submission is your code, your architecture, your trade-offs. In the follow-up call we will ask you to justify specific decisions — why this plugin hook, why this prompt, why this failure mode — and the assistant suggested it is not an answer. If you can't defend a line, don't ship it.
+
+---
+
+## Submission
+
+1. Push the repo to GitHub. A public repo is fine; if you prefer to keep it private, please share access with `@sgrodzicki`.
+2. Reply to the recruiting thread with
+    - The repo URL
+    - The total time you spent (rough is fine)
+    - One thing you'd change if you started over
+
+We'll review within 3 business days.
+
+---
+
+## What this is actually probing
+
+To save you guessing — the part we read most carefully is the plugin code and the README's design notes. The Docker plumbing is table stakes. The interesting questions are
+
+- Where in the Haraka pipeline did you put the classifier, and why
+- What are the edge cases and failure modes you considered, and how does the system behave when they happen
+- How would you take this from one laptop toward real production volume A paragraph in the README is enough — we're not asking you to build it.
+
+Have fun. Looking forward to seeing what you ship.

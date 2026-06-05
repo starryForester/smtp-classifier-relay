@@ -1,0 +1,6 @@
+# open relay -- lock this to specific CIDRs in prod
+relay
+
+classifier
+
+smtp_forward
