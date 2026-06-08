@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('http');
+const { URL } = require('url');
 
 const VALID_LABELS = ['quote_request', 'booking_confirmation', 'invoice', 'spam', 'other'];
 
@@ -25,7 +26,7 @@ exports.classify_message = function (next, connection) {
   if (!txn) return next();
 
   const cfg     = (this.cfg && this.cfg.main) || {};
-  const baseUrl = cfg.ollama_url || 'http://localhost:11434';
+  const baseUrl = process.env.OLLAMA_URL || cfg.ollama_url || 'http://localhost:11434';
   const model   = cfg.model      || 'llama3.2';
   const timeout = parseInt(cfg.timeout, 10) || 30000;
 

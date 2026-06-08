@@ -3,4 +3,4 @@ relay
 
 classifier
 
-smtp_forward
+smtp_forwarder
